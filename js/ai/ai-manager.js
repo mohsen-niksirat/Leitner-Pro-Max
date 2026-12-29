@@ -1213,6 +1213,24 @@ export function renderAiChat(c) {
         renderMessages();
 
         sendBtn.addEventListener('click', sendMessage);
+        window._aiChatSendPrompt = async (text) => {
+          if (!messageInput || !sendBtn) return false;
+          messageInput.value = String(text || '');
+          messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+          await sendMessage();
+          return true;
+        };
+        const pendingPrompt = window.__epubPendingAiPrompt;
+        if (pendingPrompt) {
+          window.__epubPendingAiPrompt = '';
+          let pendingTries = 0;
+          const firePendingPrompt = () => {
+            pendingTries++;
+            if (!Array.isArray(state.chats)) { if (pendingTries < 25) setTimeout(firePendingPrompt, 100); return; }
+            if (typeof window._aiChatSendPrompt === 'function') window._aiChatSendPrompt(pendingPrompt);
+          };
+          setTimeout(firePendingPrompt, 350);
+        }
         messageInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
         });

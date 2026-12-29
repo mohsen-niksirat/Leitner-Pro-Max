@@ -1,6 +1,6 @@
 // Keep this version aligned with js/config.js so GitHub Pages clients receive
 // the same release across the application and service worker caches.
-const CACHE_NAME = 'leitner-pro-max-v5.3.0';
+const CACHE_NAME = 'leitner-pro-max-v5.6.0';
 const RUNTIME_CACHE = 'leitner-pro-max-runtime-v1';
 const PRECACHE_URLS = [
   './',
@@ -12,6 +12,7 @@ const PRECACHE_URLS = [
   './css/accessibility.css',
   './css/statistics.css',
   './css/reading.css',
+  './css/epub-reader.css',
   './css/components.css',
   './css/responsive.css',
   './js/app.js',
@@ -41,6 +42,27 @@ const PRECACHE_URLS = [
   './js/pdf/reader.js',
   './js/pdf/pdf-mobile.js',
   './js/reading/reading.js',
+  './js/reading/epub-store.js',
+  './js/reading/epub-engine.js',
+  './js/reading/epub-reader.js',
+  './js/reading/epub-focus.js',
+  './js/reading/epub-vocab.js',
+  './js/reading/sentences.js',
+  './js/vendor/foliate/view.js',
+  './js/vendor/foliate/epub.js',
+  './js/vendor/foliate/epubcfi.js',
+  './js/vendor/foliate/paginator.js',
+  './js/vendor/foliate/fixed-layout.js',
+  './js/vendor/foliate/overlayer.js',
+  './js/vendor/foliate/progress.js',
+  './js/vendor/foliate/search.js',
+  './js/vendor/foliate/text-walker.js',
+  './js/vendor/foliate/mobi.js',
+  './js/vendor/foliate/fb2.js',
+  './js/vendor/foliate/comic-book.js',
+  './js/vendor/foliate/tts.js',
+  './js/vendor/foliate/vendor/zip.js',
+  './js/vendor/foliate/vendor/fflate.js',
   './js/vocabulary/export.js',
   './js/statistics/statistics.js',
   './js/statistics/calendar.js',

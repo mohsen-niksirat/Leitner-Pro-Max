@@ -40,7 +40,7 @@
   - `card-repository-bridge.js`: Global singleton bridge for `cardRepository`.
   - `enrichment.js`: External dictionary lookups, Persian translation, etymology, collocations, morphology, and IndexedDB cache management.
   - `library.js`: Deck browser, active search/filter, card editing, and long-term memory archive.
-  - `import.js`: Import wizard (plain text, CSV, JSON, Anki, DOCX).
+  - `import.js`: Import wizard (plain text, CSV, JSON, Anki, DOCX, EPUB via `openEpubBook`).
   - `import-pdf.js`: Word extraction from PDF files.
   - `export.js`: Backup exporter (JSON, CSV, Anki).
   - `packs.js`: Bundled CEFR vocabulary pack installer.
@@ -61,7 +61,14 @@
   - `translation.js`: Selected text translation overlay.
 - **`js/reading/`**: Reading comprehension.
   - `reading.js`: Text reader view with click-to-translate and vocabulary extraction.
+  - `epub-reader.js`: EPUB shelf + reader view (`epubreader` tab), TOC drawer, progress bar, font/flow prefs, selection toolbar, highlights/notes modals, add-to-Leitner modal, in-book search.
+  - `epub-engine.js`: foliate-js adapter (`openEpubBook`, metadata normalization, XHTML sanitizer, format gate).
+  - `epub-store.js`: IndexedDB persistence for shelf, book files, covers, progress, notes and reader prefs.
+  - `epub-focus.js`: Focus Mode controller (block navigation, dim/highlight styles, sentence wrapping) + focus CSS.
+  - `epub-vocab.js`: Unknown-word wrapping and per-section vocabulary statistics.
+  - `sentences.js`: Pure sentence utilities (`splitSentenceRanges`, `toCloze`, `findUnknownWords`, `normalizeCardWord`).
   - `reading-export-stats.js`: Reading statistics and vocabulary export helpers.
+- **`js/vendor/foliate/`**: Vendored foliate-js (MIT, pinned commit `78914aef`; `pdf.js` omitted) — see `VENDORED.md`.
 - **`js/statistics/`**: Progress tracking and analytics.
   - `statistics.js`: Activity charts, review heatmap, retention forecast.
   - `calendar.js`: Daily review calendar view.
@@ -86,7 +93,7 @@
   - `word-web.js`: Interactive canvas-based concept map showing word relationships.
 
 ### Supporting Directories
-- **`css/`**: Component and layout styles (`app.css`, `base.css`, `learning.css`, `accessibility.css`, `statistics.css`, `reading.css`, `components.css`, `responsive.css`).
+- **`css/`**: Component and layout styles (`app.css`, `base.css`, `learning.css`, `accessibility.css`, `statistics.css`, `reading.css`, `epub-reader.css`, `components.css`, `responsive.css`).
 - **`data/`**: Static datasets (`cefr.json` with CEFR word frequencies and levels).
 - **`docs/`**: Architecture diagrams and documentation (`ARCHITECTURE.md`, `architecture-graph.svg`, `architecture-graph.png`).
 - **`icons/`**: PWA icons (`icon-192.png`, `icon-512.png`).

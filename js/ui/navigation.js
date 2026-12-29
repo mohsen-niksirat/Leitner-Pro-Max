@@ -18,6 +18,7 @@ export const NAV_GROUPS=[
 ]},
 {label:'خواندن',items:[
 {id:'reading',label:'خواندن متن',icon:'📰'},
+{id:'epubreader',label:'کتابخانه EPUB',icon:'📖'},
 {id:'pdfreader',label:'خواننده PDF',icon:'📄'},
 {id:'pdfmobile',label:'خواننده PDF موبایل',icon:'📱',mobileOnly:true}
 ]},
@@ -33,6 +34,7 @@ export const NAV_GROUPS=[
 ];
 export const TABS=NAV_GROUPS.flatMap(g=>g.items);
 export let currentTab='review';
+let _lastRenderedTab=null;
 if(typeof window!=='undefined'){
   Object.defineProperty(window,'currentTab',{configurable:true,get:()=>currentTab,set:(v)=>{currentTab=v;}});
 }
@@ -59,6 +61,7 @@ nav.innerHTML=html;
 nav.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>{if(currentTab==='quiz'&&b.dataset.tab!=='quiz')finalizeQuizSession();currentTab=b.dataset.tab;render();if(!S.settings.sidebarLocked){document.getElementById('sidebar').classList.remove('open');syncSidebarUI()}})}
 export function render(){
 try{
+if(_lastRenderedTab==='epubreader'&&currentTab!=='epubreader'&&typeof window.closeEpubSession==='function'){try{window.closeEpubSession()}catch(e){}}
 if(currentTab!=='review'&&currentTab!=='pdfreader')document.onkeydown=null;
 if(currentTab!=='pdfreader')hideTransPopup();
 // Stop auto-play when leaving review
@@ -71,8 +74,8 @@ renderNav();
 // Render daily challenge widget in sidebar
 const dcw=document.getElementById('dailyChallengeWidget');
 if(dcw&&typeof renderDailyChallengeWidget==='function')dcw.innerHTML=renderDailyChallengeWidget();
-const titles={review:'مرور هوشمند',quiz:'آزمون تعاملی',engquiz:'تعیین سطح',library:'کتابخانه واژگان',longterm:'حافظه بلندمدت',import:'ورود کلمات',reading:'خواندن متن',pdfreader:'خواننده هوشمند PDF',pdfmobile:'خواننده PDF موبایل',wordweb:'نقشه واژگان',stats:'آمار و تقویم',export:'خروج / پشتیبان',aichat:'چت با هوش مصنوعی',speakai:'مربی مکالمه هوشمند',vocabforge:'وکب فورج',settings:'تنظیمات',about:'درباره'};
-const subtitles={review:'تکرار فاصله‌دار هوشمند با الگوریتم FSRS-5',quiz:'سنجش سرعت و دقت یادآوری واژگان',engquiz:'ارزیابی استاندارد سطح زبان انگلیسی',library:'مدیریت، دسته‌بندی و ویرایش کارت‌های لایتنر',longterm:'واژگان تثبیت‌شده در حافظه پایدار',import:'افزودن دسته‌ای واژگان از فایل، متن یا بسته‌های آماده',reading:'مطالعه متن با ترجمه و استخراج آنی کلمات',pdfreader:'مطالعه کتاب‌های PDF با لایه کلمات دقیق و ابزارهای Foliate',pdfmobile:'نسخه بهینه‌شده مطالعه برای موبایل و تبلت',wordweb:'گراف ارتباط معنایی، مترادف‌ها و خانواده کلمات',stats:'تحلیل روند یادگیری، تقویم مرور و نمودارهای پیشرفت',export:'پشتیبان‌گیری، اشتراک‌گذاری و همگام‌سازی ابری',aichat:'دستیار هوشمند آموزش و تمرین زبان',speakai:'تمرین مکالمه و تلفظ با هوش مصنوعی',vocabforge:'کارگاه ساخت و غنی‌سازی خودکار کارت‌ها',settings:'شخصی‌سازی پوسته، تلفظ، الگوریتم و کلیدهای API',about:'معرفی امکانات و تاریخچه نسخه‌های لایتنر پرو مکس'};
+const titles={review:'مرور هوشمند',quiz:'آزمون تعاملی',engquiz:'تعیین سطح',library:'کتابخانه واژگان',longterm:'حافظه بلندمدت',import:'ورود کلمات',reading:'خواندن متن',epubreader:'کتابخانه EPUB',pdfreader:'خواننده هوشمند PDF',pdfmobile:'خواننده PDF موبایل',wordweb:'نقشه واژگان',stats:'آمار و تقویم',export:'خروج / پشتیبان',aichat:'چت با هوش مصنوعی',speakai:'مربی مکالمه هوشمند',vocabforge:'وکب فورج',settings:'تنظیمات',about:'درباره'};
+const subtitles={review:'تکرار فاصله‌دار هوشمند با الگوریتم FSRS-5',quiz:'سنجش سرعت و دقت یادآوری واژگان',engquiz:'ارزیابی استاندارد سطح زبان انگلیسی',library:'مدیریت، دسته‌بندی و ویرایش کارت‌های لایتنر',longterm:'واژگان تثبیت‌شده در حافظه پایدار',import:'افزودن دسته‌ای واژگان از فایل، متن یا بسته‌های آماده',reading:'مطالعه متن با ترجمه و استخراج آنی کلمات',epubreader:'مطالعه کتاب‌های EPUB، MOBI، FB2 و CBZ در مرورگر',pdfreader:'مطالعه کتاب‌های PDF با لایه کلمات دقیق و ابزارهای Foliate',pdfmobile:'نسخه بهینه‌شده مطالعه برای موبایل و تبلت',wordweb:'گراف ارتباط معنایی، مترادف‌ها و خانواده کلمات',stats:'تحلیل روند یادگیری، تقویم مرور و نمودارهای پیشرفت',export:'پشتیبان‌گیری، اشتراک‌گذاری و همگام‌سازی ابری',aichat:'دستیار هوشمند آموزش و تمرین زبان',speakai:'تمرین مکالمه و تلفظ با هوش مصنوعی',vocabforge:'کارگاه ساخت و غنی‌سازی خودکار کارت‌ها',settings:'شخصی‌سازی پوسته، تلفظ، الگوریتم و کلیدهای API',about:'معرفی امکانات و تاریخچه نسخه‌های لایتنر پرو مکس'};
 document.getElementById('pageTitle').textContent=titles[currentTab]||'';
 const subEl=document.getElementById('pageSubtitle');
 if(subEl)subEl.textContent=subtitles[currentTab]||'';
@@ -91,7 +94,7 @@ if(_th){var _existingHelp=_th.querySelector('[onclick*="showHelp"]');if(HELP_DIC
 const dueBadge=getDueAll().length;
 document.title=dueBadge>0?'('+dueBadge+') لایتنر — '+titles[currentTab]:'لایتنر — مرور هوشمند';
 const c=document.getElementById('content');
-const renders={review:renderReview,library:renderLibrary,longterm:renderLongterm,import:(_stagedImportCards.length?renderStagedImport:renderImport),reading:renderReading,pdfreader:renderPDFReader,pdfmobile:renderPDFMobile,wordweb:renderWordWeb,export:renderExport,stats:renderStats,quiz:renderQuiz,engquiz:renderEngQuiz,aichat:renderAiChat,speakai:renderSpeakAi,vocabforge:renderVocabforge,settings:renderSettings,about:renderAbout};
+const renders={review:renderReview,library:renderLibrary,longterm:renderLongterm,import:(_stagedImportCards.length?renderStagedImport:renderImport),reading:renderReading,epubreader:renderEpubReader,pdfreader:renderPDFReader,pdfmobile:renderPDFMobile,wordweb:renderWordWeb,export:renderExport,stats:renderStats,quiz:renderQuiz,engquiz:renderEngQuiz,aichat:renderAiChat,speakai:renderSpeakAi,vocabforge:renderVocabforge,settings:renderSettings,about:renderAbout};
 const _renderFn=renders[currentTab];
 if(_renderFn){
   try{
@@ -103,6 +106,7 @@ if(_renderFn){
     c.innerHTML='<div class="card" style="text-align:center;padding:40px"><div class="empty"><div class="icon">⚠️</div><p>خطا در نمایش این بخش</p><p style="font-size:.8rem;color:var(--text2);margin-top:8px">'+esc(err.message||'')+'</p><button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="location.reload()">بازنشانی صفحه</button></div></div>';
   }
 }
+_lastRenderedTab=currentTab;
 }catch(err){
 console.error('[Render Error]',err);
 toast('خطا در نمایش صفحه: '+(err.message||'ناشناخته'),'error');

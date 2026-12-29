@@ -28,12 +28,13 @@
 - **کتابخانه و حافظه بلندمدت** — دسته‌بندی، برچسب، جستجو، فیلتر، غنی‌سازی و ترجمه‌ی هر کلمه
 - **آزمون** — چهارگزینه‌ای، املایی، جای‌خالی و Quiz اختصاصی زبان
 - **PDF Reader** — خواننده‌ی دسکتاپ (canvas + text layer) و **PDF-Mobile** مخصوص گوشی
+- **کتابخانه EPUB** — خواننده‌ی EPUB/MOBI/AZW3/FB2/CBZ با قفسه، فهرست مطالب، تنظیم اندازه متن، ذخیره‌ی خودکار پیشرفت، حالت تمرکز (Focus Mode) و جمله‌بندی، هایلایت و یادداشت، افزودن کلمه به لایتنر با جمله‌ی Context و Cloze، ترجمه‌ی جمله، جستجو در کتاب، برجسته‌سازی کلمات ناشناخته، آمار واژگان هر بخش (افزودن دسته‌ای به لایتنر یا وکب فورج) و پرسش از AI درباره هر پاراگراف
 - **VocabForge** — استخراج کلمات از متن/PDF/TXT/DOCX، غنی‌سازی خودکار (تعریف/مترادف/مثال/تلفظ)، انتقال به کتابخانه یا حافظه بلندمدت، کش IndexedDB
 - **چت با هوش مصنوعی (۲۰۲۶)** — Gemini 3.1 / 2.5، OpenRouter Free، Groq (Llama 3.3 / Qwen 3)، Pollinations (چند کلید + چرخش خودکار)
 - **مربی مکالمه صوتی هوشمند (SpeakAI Coach)** — مکالمه زنده دوطرفه، تمرین شدویینگ (Shadowing Studio)، ۹ نقش آموزشی (ممتحن آیلتس، مصاحبه شغلی، مناظره و...) و انتقال یک‌کلیکی واژگان مکالمه به جعبه لایتنر
 - **آمار و Heatmap** — XP، سطح، چرخه سنجش، نمودارها و پیش‌بینی
 - **نقشه واژگان** — روابط معنایی بین کلمات
-- **ورود/خروج CSV/JSON/Anki/PDF/TXT/DOCX** و پشتیبان‌گیری Google Drive
+- **ورود/خروج CSV/JSON/Anki/PDF/TXT/DOCX/EPUB** و پشتیبان‌گیری Google Drive
 - **PWA/آفلاین** — Service Worker با پرکش کامل و ورود آفلاین
 - **چندزبانه** — رابط کاربری فارسی با پشتیبانی از تم تاریک/روشن
 
@@ -79,6 +80,7 @@ npm test
 - **Library & Long-Term Memory** — categories, tags, search, filters, per-word enrich/translate
 - **Quiz** — multiple-choice, spelling, fill-in-the-blank, language quiz
 - **PDF** — desktop canvas reader + **PDF-Mobile** for phones
+- **EPUB Library** — in-browser reader for EPUB/MOBI/AZW3/FB2/CBZ with shelf, TOC, font sizing, saved progress, Focus Mode with sentence splitting, highlights/notes, add-to-Leitner with sentence context/cloze, in-book search, unknown-word highlighting, per-chapter vocabulary stats (batch add to Leitner or VocabForge) and Ask-AI about any paragraph
 - **VocabForge** — extract words from text/PDF/TXT/DOCX, auto-enrich (dictionary/translation/examples), transfer to Library or Long-Term
 - **AI Chat & SpeakAI Coach** — Gemini, OpenRouter, Groq, Pollinations (multi-key rotation) + integrated Real-Time AI Speaking & Shadowing Coach
 - **Statistics** — accuracy, XP, level, heatmap, forecast, charts
@@ -101,7 +103,7 @@ Open `http://localhost:8000/` (ES Modules & Service Worker need HTTP).
 npm install
 npm test
 ```
-Playwright suites cover VocabForge full flow, PDF, mobile, migration & PWA offline.
+Playwright suites cover VocabForge full flow, PDF, EPUB reader, mobile, migration & PWA offline.
 
 ### 🔗 Related Repositories
 - **SpeakAI Coach (Real-Time Voice & Shadowing):** https://github.com/mohsen-niksirat/SpeakAI-Coach

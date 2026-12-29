@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 
 const TABS = [
   'review', 'quiz', 'engquiz', 'library', 'longterm', 'wordweb',
-  'import', 'vocabforge', 'export', 'reading', 'pdfreader', 'pdfmobile',
+  'import', 'vocabforge', 'export', 'reading', 'epubreader', 'pdfreader', 'pdfmobile',
   'stats', 'aichat', 'speakai', 'settings', 'about'
 ];
 

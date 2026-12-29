@@ -46,3 +46,14 @@ export function idbGet(key){
     });
   });
 }
+
+export function idbDelete(key){
+  return openDB().then(function(db){
+    return new Promise(function(resolve,reject){
+      const tx=db.transaction(IDB_STORE,'readwrite');
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete=function(){resolve()};
+      tx.onerror=function(e){reject(e.target.error)};
+    });
+  });
+}

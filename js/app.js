@@ -31,6 +31,7 @@ import * as importMod from './vocabulary/import.js';
 import * as readerMod from './pdf/reader.js';
 import * as pdfMobileMod from './pdf/pdf-mobile.js';
 import * as readingMod from './reading/reading.js';
+import * as epubMod from './reading/epub-reader.js';
 import * as settingsMod from './ui/settings.js';
 import * as quizMod from './learning/quiz.js';
 import * as wordWebMod from './word-web/word-web.js';
@@ -97,6 +98,7 @@ for (const mod of [
   readerMod,
   pdfMobileMod,
   readingMod,
+  epubMod,
   settingsMod,
   quizMod,
   wordWebMod,

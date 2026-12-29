@@ -208,6 +208,23 @@
 - **Key Symbols**:
   - `renderReading(container)`: Formats loaded text with word-by-word interactive lookup.
 
+### `js/reading/epub-reader.js`, `epub-engine.js`, `epub-store.js`, `epub-focus.js`, `epub-vocab.js`, `sentences.js`
+- **Purpose**: In-browser EPUB/MOBI/AZW3/FB2/CBZ library and reader built on vendored foliate-js (`js/vendor/foliate/`, MIT, pinned commit), with Focus Mode, sentence splitting, highlights/notes, add-to-Leitner, in-book search, unknown-word highlighting, per-chapter vocabulary stats and Ask-AI.
+- **Dependencies**: `js/vendor/foliate/view.js` (`makeBook`, `<foliate-view>`), `js/vendor/foliate/overlayer.js` (`Overlayer.highlight`), `js/storage/indexeddb.js` (`idbGet`/`idbPut`/`idbDelete`), `js/ui/toast.js`, `js/core/utils.js`, `js/vocabulary/vocabulary.js` (`FREQ_T1`), window globals `createCard`, `repoAdd`, `trackWordAdded`, `save`, `wordExists`, `fetchTranslation`, `fetchDictionary`.
+- **Key Symbols**:
+  - `renderEpubReader(container)`: Renders the shelf or the active reader view for the `epubreader` tab.
+  - `closeEpubSession()`: Saves progress, closes popups and destroys the `<foliate-view>` when leaving the tab.
+  - `openEpubBook(file)`: `makeBook` wrapper returning `{book, title, author, language, cover}` after attaching the sanitizer.
+  - `sanitizeEpubHtml(html)`: Strips scripts/iframes/forms, `on*` attributes and `javascript:` URLs from book XHTML.
+  - `isSupportedEpubFile(name)`: Extension gate (`epub, mobi, azw, azw3, fb2, fbz, cbz`).
+  - `epubKeys(id)`, `listEpubBooks()`, `saveEpubBookFile()`, `saveEpubProgress()`, `getEpubNotes()`, `saveEpubNotes()`, `getEpubPrefs()`, `saveEpubPrefs()`, `deleteEpubBook()`: IndexedDB shelf/progress/notes/prefs API.
+  - `EpubFocusController` (`epub-focus.js`): `attachDoc(doc)`, `setEnabled()`, `setStyle('dim'|'highlight')`, `setSentenceMode()`, `activateBlock()`, `activateSentence()`, `next()/prev()`, `getActiveTarget()`, `handleKeydown(e)`; callbacks `onStateChange`, `onSentenceActive`, `onBlockActive`, `onAction`.
+  - `collectFocusBlocks(doc)`, `wrapSentences(block, lang)`, `unwrapSentences(root)`, `buildFocusCss()`: DOM helpers for focus blocks and sentence spans.
+  - `splitSentenceRanges(text, lang)`, `splitSentences()`, `sentenceForRange()`, `toCloze()`, `normalizeCardWord()`, `findUnknownWords()`, `escapeRegExp()` (`sentences.js`, pure).
+  - `wrapUnknownWords(root, isKnown)`, `unwrapUnknownWords(root)`, `computeSectionVocab(doc, isKnown)`, `UNKNOWN_WORD_CLASS` (`epub-vocab.js`): unknown-word spans and per-section vocabulary stats.
+  - Ask-AI flow: `epub-reader.js` sets `window.__epubPendingAiPrompt` and switches to `aichat`; `ai-manager.js` exposes `window._aiChatSendPrompt(text)` and consumes the pending prompt after `init()` (350 ms delay).
+- **IndexedDB keys (store `data`)**: `epub_shelf`, `epub_file_<id>`, `epub_cover_<id>`, `epub_progress_<id>`, `epub_notes_<id>`, `epub_prefs`.
+
 ---
 
 ## 7. Statistics & Analytics Domain (`js/statistics/`)
