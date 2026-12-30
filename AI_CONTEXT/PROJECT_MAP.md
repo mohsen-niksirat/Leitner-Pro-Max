@@ -61,7 +61,7 @@
   - `translation.js`: Selected text translation overlay.
 - **`js/reading/`**: Reading comprehension.
   - `reading.js`: Text reader view with click-to-translate and vocabulary extraction.
-  - `epub-reader.js`: EPUB shelf + reader view (`epubreader` tab), TOC drawer, progress bar, font/flow prefs, selection toolbar, highlights/notes modals, add-to-Leitner modal, in-book search.
+  - `epub-reader.js`: EPUB shelf + reader view (`epubreader` tab), TOC drawer, progress bar, font/flow prefs, selection toolbar, highlights/notes modals, add-to-Leitner modal, in-book search, session reading clock (`#epubSessionTime`), finish button (`#epubFinishBtn`), shelf time/`تمام‌شده` badge and reading stats modal (`#epubReadingStatsModal`).
   - `epub-engine.js`: foliate-js adapter (`openEpubBook`, metadata normalization, XHTML sanitizer, format gate).
   - `epub-store.js`: IndexedDB persistence for shelf, book files, covers, progress, notes and reader prefs.
   - `epub-focus.js`: Focus Mode controller (block navigation, dim/highlight styles, sentence wrapping) + focus CSS.
@@ -70,7 +70,8 @@
   - `reading-export-stats.js`: Reading statistics and vocabulary export helpers.
 - **`js/vendor/foliate/`**: Vendored foliate-js (MIT, pinned commit `78914aef`; `pdf.js` omitted) — see `VENDORED.md`.
 - **`js/statistics/`**: Progress tracking and analytics.
-  - `statistics.js`: Activity charts, review heatmap, retention forecast.
+  - `statistics.js`: Activity charts, review heatmap, retention forecast, per-book reading stats card (`#readingStatsCard`).
+  - `reading-stats.js`: Foreground reading-time timer, `reading_stats` IndexedDB persistence, daily/per-book summary helpers and finished-book status.
   - `calendar.js`: Daily review calendar view.
   - `charts.js`: Chart.js rendering wrappers.
   - `forecast.js`: Future workload prediction model.

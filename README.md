@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**نسخه ۵.۰ — یادگیری فاصله‌دار FSRS، مربی مکالمه صوتی (SpeakAI Coach)، مرور، آزمون، PDF Reader، AI Chat و VocabForge**
+**نسخه ۵.۷ — یادگیری فاصله‌دار FSRS، مربی مکالمه صوتی (SpeakAI Coach)، مرور، آزمون، PDF Reader، کتابخانه EPUB، AI Chat و VocabForge**
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript_ES6_Modules-F7DF1E?style=flat&logo=javascript&logoColor=black)
@@ -28,11 +28,11 @@
 - **کتابخانه و حافظه بلندمدت** — دسته‌بندی، برچسب، جستجو، فیلتر، غنی‌سازی و ترجمه‌ی هر کلمه
 - **آزمون** — چهارگزینه‌ای، املایی، جای‌خالی و Quiz اختصاصی زبان
 - **PDF Reader** — خواننده‌ی دسکتاپ (canvas + text layer) و **PDF-Mobile** مخصوص گوشی
-- **کتابخانه EPUB** — خواننده‌ی EPUB/MOBI/AZW3/FB2/CBZ با قفسه، فهرست مطالب، تنظیم اندازه متن، ذخیره‌ی خودکار پیشرفت، حالت تمرکز (Focus Mode) و جمله‌بندی، هایلایت و یادداشت، افزودن کلمه به لایتنر با جمله‌ی Context و Cloze، ترجمه‌ی جمله، جستجو در کتاب، برجسته‌سازی کلمات ناشناخته، آمار واژگان هر بخش (افزودن دسته‌ای به لایتنر یا وکب فورج) و پرسش از AI درباره هر پاراگراف
+- **کتابخانه EPUB** — خواننده‌ی EPUB/MOBI/AZW3/FB2/CBZ با قفسه، فهرست مطالب، تنظیم اندازه متن، ذخیره‌ی خودکار پیشرفت، حالت تمرکز (Focus Mode) و جمله‌بندی، هایلایت و یادداشت، افزودن کلمه به لایتنر با جمله‌ی Context و Cloze، ترجمه‌ی جمله، جستجو در کتاب، برجسته‌سازی کلمات ناشناخته، آمار واژگان هر بخش (افزودن دسته‌ای به لایتنر یا وکب فورج)، پرسش از AI درباره هر پاراگراف، ثبت زمان مطالعه‌ی هر کتاب (تایمر foreground با تشخیص inactivity)، آمار مطالعه‌ی روزانه/کتابی و علامت‌گذاری کتاب به‌عنوان تمام‌شده
 - **VocabForge** — استخراج کلمات از متن/PDF/TXT/DOCX، غنی‌سازی خودکار (تعریف/مترادف/مثال/تلفظ)، انتقال به کتابخانه یا حافظه بلندمدت، کش IndexedDB
 - **چت با هوش مصنوعی (۲۰۲۶)** — Gemini 3.1 / 2.5، OpenRouter Free، Groq (Llama 3.3 / Qwen 3)، Pollinations (چند کلید + چرخش خودکار)
 - **مربی مکالمه صوتی هوشمند (SpeakAI Coach)** — مکالمه زنده دوطرفه، تمرین شدویینگ (Shadowing Studio)، ۹ نقش آموزشی (ممتحن آیلتس، مصاحبه شغلی، مناظره و...) و انتقال یک‌کلیکی واژگان مکالمه به جعبه لایتنر
-- **آمار و Heatmap** — XP، سطح، چرخه سنجش، نمودارها و پیش‌بینی
+- **آمار و Heatmap** — XP، سطح، چرخه سنجش، نمودارها، پیش‌بینی و آمار زمان مطالعه‌ی کتاب‌ها
 - **نقشه واژگان** — روابط معنایی بین کلمات
 - **ورود/خروج CSV/JSON/Anki/PDF/TXT/DOCX/EPUB** و پشتیبان‌گیری Google Drive
 - **PWA/آفلاین** — Service Worker با پرکش کامل و ورود آفلاین
@@ -80,10 +80,10 @@ npm test
 - **Library & Long-Term Memory** — categories, tags, search, filters, per-word enrich/translate
 - **Quiz** — multiple-choice, spelling, fill-in-the-blank, language quiz
 - **PDF** — desktop canvas reader + **PDF-Mobile** for phones
-- **EPUB Library** — in-browser reader for EPUB/MOBI/AZW3/FB2/CBZ with shelf, TOC, font sizing, saved progress, Focus Mode with sentence splitting, highlights/notes, add-to-Leitner with sentence context/cloze, in-book search, unknown-word highlighting, per-chapter vocabulary stats (batch add to Leitner or VocabForge) and Ask-AI about any paragraph
+- **EPUB Library** — in-browser reader for EPUB/MOBI/AZW3/FB2/CBZ with shelf, TOC, font sizing, saved progress, Focus Mode with sentence splitting, highlights/notes, add-to-Leitner with sentence context/cloze, in-book search, unknown-word highlighting, per-chapter vocabulary stats (batch add to Leitner or VocabForge), Ask-AI about any paragraph, per-book reading-time tracking (foreground timer with inactivity detection), daily/per-book reading stats and finished-book marking
 - **VocabForge** — extract words from text/PDF/TXT/DOCX, auto-enrich (dictionary/translation/examples), transfer to Library or Long-Term
 - **AI Chat & SpeakAI Coach** — Gemini, OpenRouter, Groq, Pollinations (multi-key rotation) + integrated Real-Time AI Speaking & Shadowing Coach
-- **Statistics** — accuracy, XP, level, heatmap, forecast, charts
+- **Statistics** — accuracy, XP, level, heatmap, forecast, charts, per-book reading-time stats
 - **Word Web** — semantic relationships
 - **Import/Export** — CSV/JSON/Anki/PDF/TXT/DOCX, Google Drive backup
 - **PWA/Offline** — Service Worker with full precache

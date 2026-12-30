@@ -9,6 +9,7 @@ import { openEpubBook, isSupportedEpubFile, EPUB_ACCEPT, epubFileExt } from './e
 import { splitSentences, sentenceForRange, toCloze, normalizeCardWord, findUnknownWords, escapeRegExp } from './sentences.js';
 import { EpubFocusController, buildFocusCss } from './epub-focus.js';
 import { wrapUnknownWords, unwrapUnknownWords, computeSectionVocab } from './epub-vocab.js';
+import { startReadingTimer, stopReadingTimer, noteReadingActivity, formatReadingClock, getReadingSessionSeconds, getReadingStats, computeReadingSummary, formatReadingDuration, buildReadingSeries, setBookFinished, waitForReadingStats } from '../statistics/reading-stats.js';
 
 const EPUB_COLORS = ['#facc15', '#4ade80', '#60a5fa', '#f472b6'];
 
@@ -52,6 +53,7 @@ function renderEpubShelf(c) {
           <p>کتاب‌های EPUB، MOBI، AZW3، FB2 و CBZ را اضافه کن و همین‌جا در مرورگر بخوان؛ کتاب‌ها، پیشرفت مطالعه، هایلایت‌ها و یادداشت‌ها فقط روی دستگاه خودت ذخیره می‌شوند.</p>
         </div>
         <div class="epub-hero-actions">
+          <button type="button" class="btn btn-ghost" id="epubStatsBtn">📈 آمار مطالعه</button>
           <button type="button" class="btn btn-primary" id="epubAddBtn">＋ افزودن کتاب</button>
           <input type="file" id="epubFileInput" accept="${EPUB_ACCEPT}" multiple style="display:none">
         </div>
@@ -61,6 +63,8 @@ function renderEpubShelf(c) {
   const addBtn = c.querySelector('#epubAddBtn');
   const input = c.querySelector('#epubFileInput');
   if (addBtn && input) addBtn.onclick = () => input.click();
+  const statsBtn = c.querySelector('#epubStatsBtn');
+  if (statsBtn) statsBtn.onclick = () => openEpubReadingStatsModal();
   if (input) input.onchange = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
@@ -84,13 +88,18 @@ async function loadEpubShelfInto(c, token) {
   const listEl = c.querySelector('#epubShelfList');
   if (!listEl) return;
   const shelf = await listEpubBooks();
+  let bookStats = {};
+  try {
+    await waitForReadingStats();
+    bookStats = (await getReadingStats()).books;
+  } catch (e) { bookStats = {}; }
   if (token !== _epubLoadToken || !listEl.isConnected) return;
   revokeEpubCoverUrls();
   if (!shelf.length) {
     listEl.innerHTML = '<div class="epub-shelf-empty"><div class="epub-empty-icon">📚</div><p>هنوز کتابی اضافه نکرده‌ای</p><p class="epub-empty-sub">روی «افزودن کتاب» بزن یا فایل EPUB را داخل این بخش رها کن</p></div>';
     return;
   }
-  listEl.innerHTML = shelf.map(epubBookCardHtml).join('');
+  listEl.innerHTML = shelf.map(b => epubBookCardHtml(b, bookStats[b.id])).join('');
   listEl.querySelectorAll('[data-epub-open]').forEach(el => {
     el.onclick = () => openEpubFromShelf(el.dataset.epubOpen);
     el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEpubFromShelf(el.dataset.epubOpen); } };
@@ -116,16 +125,19 @@ async function loadEpubCovers(listEl, shelf) {
   }
 }
 
-function epubBookCardHtml(b) {
+function epubBookCardHtml(b, bookStats) {
   const pct = Math.round(Math.max(0, Math.min(1, Number(b.progress) || 0)) * 100);
-  return '<article class="epub-book-card" data-epub-open="' + esc(b.id) + '" tabindex="0" role="button" aria-label="باز کردن ' + esc(b.title) + '">'
-    + '<div class="epub-book-cover" data-cover-id="' + esc(b.id) + '">' + (b.hasCover ? '' : '<span class="epub-book-cover-fallback">📖</span>') + '</div>'
+  const finished = Boolean(b.finishedAt);
+  const totalSeconds = bookStats && Number(bookStats.totalSeconds) > 0 ? Number(bookStats.totalSeconds) : 0;
+  return '<article class="epub-book-card' + (finished ? ' epub-book-done' : '') + '" data-epub-open="' + esc(b.id) + '" tabindex="0" role="button" aria-label="باز کردن ' + esc(b.title) + '">'
+    + '<div class="epub-book-cover" data-cover-id="' + esc(b.id) + '">' + (b.hasCover ? '' : '<span class="epub-book-cover-fallback">📖</span>') + (finished ? '<span class="epub-book-finished">✅ تمام‌شده</span>' : '') + '</div>'
     + '<div class="epub-book-meta">'
     + '<strong class="epub-book-title" title="' + esc(b.title) + '">' + esc(b.title) + '</strong>'
     + '<span class="epub-book-author">' + esc(b.author || 'نویسنده نامشخص') + '</span>'
     + '<div class="epub-book-progress"><div class="epub-book-progress-fill" style="width:' + pct + '%"></div></div>'
     + '<div class="epub-book-foot">'
     + '<span class="epub-book-format">' + esc(String(b.format || 'epub').toUpperCase()) + '</span>'
+    + (totalSeconds ? '<span class="epub-book-time" title="زمان مطالعه">⏱ ' + esc(formatReadingDuration(totalSeconds)) + '</span>' : '')
     + '<span class="epub-book-pct">' + pct + '٪</span>'
     + '<button type="button" class="epub-book-del" data-epub-delete="' + esc(b.id) + '" title="حذف کتاب" aria-label="حذف ' + esc(b.title) + '">🗑</button>'
     + '</div></div></article>';
@@ -215,9 +227,17 @@ async function openEpubFromShelf(id) {
       focus: null,
       selection: null,
       activeSentence: null,
-      blockMenuTarget: null
+      blockMenuTarget: null,
+      finishedAt: entry.finishedAt || null
     };
     epubSession.focus = createFocusForSession(epubSession);
+    startReadingTimer({
+      bookId: id,
+      title: epubSession.title,
+      author: epubSession.author,
+      isPaused: () => Boolean(document.querySelector('.modal-overlay')),
+      onTick: (sec) => updateEpubSessionTime(sec)
+    });
     await touchEpubBook(id, { lastOpenedAt: new Date().toISOString() });
     if (window.currentTab !== 'epubreader') {
       window.currentTab = 'epubreader';
@@ -244,6 +264,7 @@ export function closeEpubSession() {
   if (_epubSaveTimer) { clearTimeout(_epubSaveTimer); _epubSaveTimer = null; }
   if (_epubSearchTimer) { clearTimeout(_epubSearchTimer); _epubSearchTimer = null; }
   _epubSearchToken++;
+  try { stopReadingTimer(); } catch (e) {}
   closeEpubPopups();
   const s = epubSession;
   epubSession = null;
@@ -295,12 +316,14 @@ function renderEpubReaderView(c, session) {
           <button type="button" class="btn btn-ghost btn-sm" id="epubFontDecBtn" title="کوچک‌تر کردن متن" aria-label="کوچک‌تر کردن متن">A−</button>
           <button type="button" class="btn btn-ghost btn-sm" id="epubFontIncBtn" title="بزرگ‌تر کردن متن" aria-label="بزرگ‌تر کردن متن">A+</button>
           <button type="button" class="btn btn-ghost btn-sm" id="epubFlowBtn" title="تغییر حالت صفحه‌ای / اسکرول">📄 صفحه</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="epubFinishBtn" title="علامت‌گذاری کتاب به‌عنوان تمام‌شده">✅ اتمام</button>
         </div>
       </div>
       <div class="epub-progress-row">
         <div class="epub-progress-track"><div class="epub-progress-fill" id="epubProgressFill" style="width:0%"></div></div>
         <span class="epub-progress-label" id="epubProgressLabel">۰٪</span>
         <span class="epub-toc-label" id="epubTocLabel"></span>
+        <span class="epub-session-time" id="epubSessionTime" title="زمان این جلسه مطالعه">⏱ 00:00</span>
       </div>
       <div class="epub-search-row" id="epubSearchRow" hidden>
         <input type="search" id="epubSearchInput" class="input epub-search-input" placeholder="جستجو در متن کتاب…" dir="ltr" autocomplete="off">
@@ -343,6 +366,8 @@ function renderEpubReaderView(c, session) {
   updateEpubNotesCount(session);
   updateEpubFocusUi(session, session.focus ? { active: session.focus.active, style: session.focus.style, sentenceMode: session.focus.sentenceMode } : { active: false, style: 'dim', sentenceMode: false });
   updateEpubSentenceBar(session, null);
+  updateEpubFinishButton(session);
+  updateEpubSessionTime(getReadingSessionSeconds());
   startEpubView(view, session);
 }
 
@@ -412,6 +437,8 @@ function bindEpubToolbar(c, session) {
   };
   const vocabBtn = c.querySelector('#epubVocabBtn');
   if (vocabBtn) vocabBtn.onclick = () => openEpubVocabModal(session);
+  const finishBtn = c.querySelector('#epubFinishBtn');
+  if (finishBtn) finishBtn.onclick = () => toggleEpubFinished(session);
   const searchInput = c.querySelector('#epubSearchInput');
   if (searchInput) {
     searchInput.oninput = () => {
@@ -490,6 +517,7 @@ function attachEpubViewEvents(view, session) {
       } catch (err) {}
       if (session.focus) session.focus.attachDoc(doc);
       try { doc.addEventListener('click', (ev) => handleUnknownWordClick(session, ev)); } catch (err) {}
+      try { ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => doc.addEventListener(ev, noteReadingActivity, { passive: true })); } catch (err) {}
       applyUnknownWordsToDoc(session, doc);
     }
     applyEpubPrefsToView(session);
@@ -576,6 +604,67 @@ function updateEpubProgressUi(fraction, tocLabel) {
   if (fill) fill.style.width = pct + '%';
   if (label) label.textContent = pct + '٪';
   if (tocEl && tocLabel) tocEl.textContent = tocLabel;
+}
+
+function updateEpubSessionTime(seconds) {
+  const el = document.getElementById('epubSessionTime');
+  if (el) el.textContent = '⏱ ' + formatReadingClock(seconds);
+}
+
+function updateEpubFinishButton(session) {
+  const btn = document.getElementById('epubFinishBtn');
+  if (!btn) return;
+  const done = Boolean(session && session.finishedAt);
+  btn.classList.toggle('active', done);
+  btn.textContent = done ? '✅ تمام‌شده' : '✅ اتمام';
+}
+
+async function toggleEpubFinished(session) {
+  if (!session) return;
+  const next = !session.finishedAt;
+  const at = next ? new Date().toISOString() : null;
+  try {
+    await touchEpubBook(session.id, { finishedAt: at });
+    session.finishedAt = at;
+    await setBookFinished(session.id, next, { title: session.title, author: session.author });
+  } catch (e) {
+    toast('خطا در ذخیره وضعیت اتمام: ' + errMsg(e), 'error');
+    return;
+  }
+  updateEpubFinishButton(session);
+  toast(next ? 'کتاب به‌عنوان «تمام‌شده» علامت خورد ✅' : 'علامت اتمام برداشته شد', next ? 'success' : 'info');
+}
+
+async function openEpubReadingStatsModal() {
+  closeEpubModals();
+  let stats = null;
+  try {
+    await waitForReadingStats();
+    stats = await getReadingStats();
+  } catch (e) { stats = null; }
+  const summary = computeReadingSummary(stats);
+  const series = buildReadingSeries(stats, 14);
+  const maxSec = Math.max(1, ...series.map(s => s.seconds));
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay epub-modal-overlay';
+  overlay.id = 'epubReadingStatsModal';
+  overlay.innerHTML = '<div class="modal epub-modal epub-stats-modal" role="dialog" aria-modal="true">'
+    + '<div class="epub-modal-head"><h3>📈 آمار مطالعه کتاب‌ها</h3><button type="button" class="btn btn-ghost btn-sm" id="epubStatsClose" aria-label="بستن">✕</button></div>'
+    + '<div class="reading-stats-grid">'
+    + '<div class="reading-stat"><strong>' + esc(formatReadingDuration(summary.todaySeconds)) + '</strong><span>امروز</span></div>'
+    + '<div class="reading-stat"><strong>' + esc(formatReadingDuration(summary.totalSeconds)) + '</strong><span>مجموع مطالعه</span></div>'
+    + '<div class="reading-stat"><strong>' + summary.readingDays + '</strong><span>روز مطالعه</span></div>'
+    + '<div class="reading-stat"><strong>' + summary.finishedCount + '</strong><span>کتاب تمام‌شده</span></div>'
+    + '</div>'
+    + '<div class="reading-stats-bars">' + series.map(s => '<div class="reading-stats-bar" title="' + esc(s.date + ' — ' + formatReadingDuration(s.seconds)) + '"><div class="reading-stats-bar-fill" style="height:' + Math.round((s.seconds / maxSec) * 100) + '%"></div><span>' + esc(s.label.slice(3)) + '</span></div>').join('') + '</div>'
+    + (summary.books.length
+      ? '<div class="reading-stats-books">' + summary.books.map(b => '<div class="reading-stats-book"><strong dir="ltr">' + esc(b.title) + '</strong><span>⏱ ' + esc(formatReadingDuration(b.totalSeconds)) + ' • ' + b.readingDays + ' روز' + (b.finished ? ' • ✅ تمام‌شده' : '') + '</span></div>').join('') + '</div>'
+      : '<div class="epub-toc-empty">هنوز کتابی مطالعه نشده است</div>')
+    + '</div>';
+  document.body.appendChild(overlay);
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+  const closeBtn = overlay.querySelector('#epubStatsClose');
+  if (closeBtn) closeBtn.onclick = () => overlay.remove();
 }
 
 function scheduleEpubProgressSave(session, progress) {

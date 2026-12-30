@@ -17,7 +17,7 @@
 
 .epub-book-card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;box-shadow:var(--shadow-sm);transition:transform .22s var(--spring),border-color .22s var(--spring),box-shadow .22s var(--spring);outline:none}
 .epub-book-card:hover,.epub-book-card:focus-visible{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--shadow),0 0 0 1px var(--accent-glow)}
-.epub-book-cover{height:170px;background:linear-gradient(145deg,var(--bg2),var(--card-hover));display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:1px solid var(--border)}
+.epub-book-cover{position:relative;height:170px;background:linear-gradient(145deg,var(--bg2),var(--card-hover));display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:1px solid var(--border)}
 .epub-book-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .epub-book-cover-fallback{font-size:2.4rem;opacity:.75}
 .epub-book-meta{display:flex;flex-direction:column;gap:5px;padding:12px 14px 13px}
@@ -164,3 +164,10 @@
   .epub-focus-hint{display:none}
   .epub-sel-toolbar button{padding:6px 7px;font-size:.72rem}
 }
+
+/* ── Reading stats / finished status ── */
+.epub-book-finished{position:absolute;top:8px;right:8px;font-size:.62rem;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(0,184,148,.92);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.epub-book-done{border-color:rgba(0,184,148,.45)}
+.epub-book-time{font-size:.66rem;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.epub-session-time{font-size:.72rem;font-weight:700;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.epub-stats-modal{max-width:640px}

@@ -1,5 +1,7 @@
 // 7. STATISTICS (with heatmap + forecast)
 // ═══════════════════════════════════════════
+import { esc } from '../core/utils.js';
+import { getReadingStats, computeReadingSummary, formatReadingDuration, buildReadingSeries, waitForReadingStats } from './reading-stats.js';
 let boxChart=null,weekChart=null,forecastChart=null;
 export function renderStats(c){
 const dk=todayKey();
@@ -45,6 +47,7 @@ const isDark=S.settings.theme==='dark';
   await ensureChartJs();
   if(!document.getElementById('boxChart'))return;
   function mkChart(elId,cfg){
+    if(typeof Chart==='undefined')return;
     const el=document.getElementById(elId);
     if(!el)return;
     const prev=typeof Chart.getChart==='function'?Chart.getChart(el):null;
@@ -71,6 +74,42 @@ lbCard.className='card';
 lbCard.style.marginTop='16px';
 lbCard.innerHTML='<h3 style="margin-bottom:12px">🏆 جدول امتیازات</h3><p style="color:var(--text2);font-size:.8rem;margin-bottom:12px">امتیازات شما در مقایسه با سایر بازیکنان (محلی)</p>'+lbHtml;
 c.appendChild(lbCard);
+
+const rsCard=document.createElement('div');
+rsCard.className='card';
+rsCard.id='readingStatsCard';
+rsCard.style.marginTop='16px';
+rsCard.innerHTML='<h3 style="margin-bottom:12px">📖 آمار مطالعه کتاب‌ها</h3><div id="readingStatsBody" style="color:var(--text2);font-size:.82rem">در حال بارگذاری…</div>';
+c.appendChild(rsCard);
+loadReadingStatsInto();
+}
+
+async function loadReadingStatsInto(){
+  const body=document.getElementById('readingStatsBody');
+  if(!body)return;
+  try{
+    await waitForReadingStats();
+    const stats=await getReadingStats();
+    if(!document.getElementById('readingStatsBody'))return;
+    const sum=computeReadingSummary(stats);
+    const series=buildReadingSeries(stats,14);
+    const maxSec=Math.max(1,...series.map(s=>s.seconds));
+    let h='<div class="reading-stats-grid">'
+      +'<div class="reading-stat"><strong>'+esc(formatReadingDuration(sum.todaySeconds))+'</strong><span>امروز</span></div>'
+      +'<div class="reading-stat"><strong>'+esc(formatReadingDuration(sum.totalSeconds))+'</strong><span>مجموع مطالعه</span></div>'
+      +'<div class="reading-stat"><strong>'+sum.readingDays+'</strong><span>روز مطالعه</span></div>'
+      +'<div class="reading-stat"><strong>'+sum.finishedCount+'</strong><span>کتاب تمام‌شده</span></div>'
+      +'</div>';
+    h+='<div class="reading-stats-bars">'+series.map(s=>'<div class="reading-stats-bar" title="'+esc(s.date+' — '+formatReadingDuration(s.seconds))+'"><div class="reading-stats-bar-fill" style="height:'+Math.round((s.seconds/maxSec)*100)+'%"></div><span>'+esc(s.label.slice(3))+'</span></div>').join('')+'</div>';
+    if(sum.books.length){
+      h+='<div class="reading-stats-books">'+sum.books.slice(0,6).map(b=>'<div class="reading-stats-book"><strong dir="ltr">'+esc(b.title)+'</strong><span>⏱ '+esc(formatReadingDuration(b.totalSeconds))+(b.finished?' • ✅ تمام‌شده':'')+'</span></div>').join('')+'</div>';
+    }else{
+      h+='<p style="color:var(--text2);font-size:.8rem">هنوز کتابی مطالعه نشده است. از بخش «کتابخانه EPUB» شروع کن.</p>';
+    }
+    body.innerHTML=h;
+  }catch(e){
+    body.innerHTML='<p style="color:var(--text2);font-size:.8rem">آمار مطالعه در دسترس نیست</p>';
+  }
 }
 
 export function buildHeatmap(totalDays){

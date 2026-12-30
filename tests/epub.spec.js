@@ -351,6 +351,80 @@ test.describe('EPUB reader', () => {
     expect(wordsText).toContain('traveller');
     expect(pageErrors).toEqual([]);
   });
+
+  test('tracks reading time, shows reading stats and marks a book finished', async ({ page }) => {
+    test.setTimeout(180000);
+    const pageErrors = [];
+    page.on('pageerror', (e) => pageErrors.push(String(e)));
+
+    await page.goto('/');
+    await expect(page.locator('#hamBtn')).toBeVisible();
+    await openEpubTab(page);
+    await page.setInputFiles('#epubFileInput', FIXTURE);
+    const card = page.locator('.epub-book-card');
+    await expect(card).toHaveCount(1, { timeout: 20000 });
+    const shelf0 = await readIdbKey(page, 'epub_shelf');
+    const bookId = shelf0[0].id;
+
+    // open the book → the foreground timer starts ticking
+    await card.click();
+    await expect(page.locator('foliate-view#epubView')).toBeVisible({ timeout: 20000 });
+    await expect.poll(async () => currentBookText(page), { timeout: 30000 }).toContain('Chapter One begins here');
+    await expect(page.locator('#epubSessionTime')).toContainText('⏱');
+    await page.waitForTimeout(2500);
+
+    // back to the shelf flushes the session into reading_stats
+    await page.click('#epubBackBtn');
+    await expect(page.locator('#epubAddBtn')).toBeVisible({ timeout: 10000 });
+    await expect.poll(async () => {
+      const stats = await readIdbKey(page, 'reading_stats');
+      return stats && stats.books && stats.books[bookId] ? stats.books[bookId].totalSeconds : -1;
+    }, { timeout: 15000 }).toBeGreaterThanOrEqual(1);
+    const statsAfter = await readIdbKey(page, 'reading_stats');
+    const todayKey = new Date().toISOString().slice(0, 10);
+    expect(statsAfter.daily[todayKey]).toBeGreaterThanOrEqual(1);
+    expect(statsAfter.books[bookId].title).toBe('Sample EPUB for Leitner');
+
+    // the shelf card shows the accumulated reading time
+    await expect(page.locator('.epub-book-card .epub-book-time')).toContainText('⏱', { timeout: 10000 });
+
+    // reading stats modal opens from the shelf
+    await page.click('#epubStatsBtn');
+    await expect(page.locator('#epubReadingStatsModal')).toBeVisible();
+    await expect(page.locator('#epubReadingStatsModal')).toContainText('Sample EPUB for Leitner');
+    await expect(page.locator('#epubReadingStatsModal .reading-stats-bar')).toHaveCount(14);
+    await page.click('#epubStatsClose');
+    await expect(page.locator('#epubReadingStatsModal')).toHaveCount(0);
+
+    // reopen → mark the book as finished → badge + persisted finishedAt
+    await page.locator('.epub-book-card').click();
+    await expect(page.locator('foliate-view#epubView')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#epubFinishBtn')).toContainText('اتمام');
+    await page.click('#epubFinishBtn');
+    await expect(page.locator('#epubFinishBtn')).toContainText('تمام‌شده', { timeout: 10000 });
+    await expect.poll(async () => {
+      const shelf = await readIdbKey(page, 'epub_shelf');
+      return shelf && shelf[0] && shelf[0].finishedAt ? 'yes' : 'no';
+    }, { timeout: 10000 }).toBe('yes');
+    await expect.poll(async () => {
+      const stats = await readIdbKey(page, 'reading_stats');
+      return Boolean(stats && stats.books && stats.books[bookId] && stats.books[bookId].finishedAt);
+    }, { timeout: 10000 }).toBe(true);
+    await page.click('#epubBackBtn');
+    await expect(page.locator('.epub-book-card .epub-book-finished')).toBeVisible({ timeout: 10000 });
+
+    // statistics tab renders the reading stats card
+    await page.evaluate(() => { window.ensureChartJs = async () => {}; });
+    await page.evaluate(() => {
+      const btn = document.querySelector('[data-tab="stats"]');
+      if (btn) btn.click();
+    });
+    await expect(page.locator('#readingStatsCard')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#readingStatsBody')).toContainText('Sample EPUB for Leitner', { timeout: 15000 });
+    await expect(page.locator('#readingStatsBody .reading-stat')).toHaveCount(4);
+
+    expect(pageErrors).toEqual([]);
+  });
 });
 
 test.describe('EPUB reader — mobile viewport', () => {

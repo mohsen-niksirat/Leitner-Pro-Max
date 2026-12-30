@@ -1,6 +1,6 @@
 // Keep this version aligned with js/config.js so GitHub Pages clients receive
 // the same release across the application and service worker caches.
-const CACHE_NAME = 'leitner-pro-max-v5.6.0';
+const CACHE_NAME = 'leitner-pro-max-v5.7.0';
 const RUNTIME_CACHE = 'leitner-pro-max-runtime-v1';
 const PRECACHE_URLS = [
   './',
@@ -65,6 +65,7 @@ const PRECACHE_URLS = [
   './js/vendor/foliate/vendor/fflate.js',
   './js/vocabulary/export.js',
   './js/statistics/statistics.js',
+  './js/statistics/reading-stats.js',
   './js/statistics/calendar.js',
   './js/ui/dashboard.js',
   './js/ui/settings.js',

@@ -210,7 +210,7 @@
 
 ### `js/reading/epub-reader.js`, `epub-engine.js`, `epub-store.js`, `epub-focus.js`, `epub-vocab.js`, `sentences.js`
 - **Purpose**: In-browser EPUB/MOBI/AZW3/FB2/CBZ library and reader built on vendored foliate-js (`js/vendor/foliate/`, MIT, pinned commit), with Focus Mode, sentence splitting, highlights/notes, add-to-Leitner, in-book search, unknown-word highlighting, per-chapter vocabulary stats and Ask-AI.
-- **Dependencies**: `js/vendor/foliate/view.js` (`makeBook`, `<foliate-view>`), `js/vendor/foliate/overlayer.js` (`Overlayer.highlight`), `js/storage/indexeddb.js` (`idbGet`/`idbPut`/`idbDelete`), `js/ui/toast.js`, `js/core/utils.js`, `js/vocabulary/vocabulary.js` (`FREQ_T1`), window globals `createCard`, `repoAdd`, `trackWordAdded`, `save`, `wordExists`, `fetchTranslation`, `fetchDictionary`.
+- **Dependencies**: `js/vendor/foliate/view.js` (`makeBook`, `<foliate-view>`), `js/vendor/foliate/overlayer.js` (`Overlayer.highlight`), `js/storage/indexeddb.js` (`idbGet`/`idbPut`/`idbDelete`), `js/statistics/reading-stats.js` (foreground timer, finish status, stats modal data), `js/ui/toast.js`, `js/core/utils.js`, `js/vocabulary/vocabulary.js` (`FREQ_T1`), window globals `createCard`, `repoAdd`, `trackWordAdded`, `save`, `wordExists`, `fetchTranslation`, `fetchDictionary`.
 - **Key Symbols**:
   - `renderEpubReader(container)`: Renders the shelf or the active reader view for the `epubreader` tab.
   - `closeEpubSession()`: Saves progress, closes popups and destroys the `<foliate-view>` when leaving the tab.
@@ -223,19 +223,27 @@
   - `splitSentenceRanges(text, lang)`, `splitSentences()`, `sentenceForRange()`, `toCloze()`, `normalizeCardWord()`, `findUnknownWords()`, `escapeRegExp()` (`sentences.js`, pure).
   - `wrapUnknownWords(root, isKnown)`, `unwrapUnknownWords(root)`, `computeSectionVocab(doc, isKnown)`, `UNKNOWN_WORD_CLASS` (`epub-vocab.js`): unknown-word spans and per-section vocabulary stats.
   - Ask-AI flow: `epub-reader.js` sets `window.__epubPendingAiPrompt` and switches to `aichat`; `ai-manager.js` exposes `window._aiChatSendPrompt(text)` and consumes the pending prompt after `init()` (350 ms delay).
-- **IndexedDB keys (store `data`)**: `epub_shelf`, `epub_file_<id>`, `epub_cover_<id>`, `epub_progress_<id>`, `epub_notes_<id>`, `epub_prefs`.
+  - Reading time: `openEpubFromShelf` calls `startReadingTimer({ bookId, title, author, isPaused, onTick })`, `closeEpubSession` calls `stopReadingTimer()` (flushes pending seconds); iframe docs get `pointerdown/keydown/wheel/touchstart` listeners calling `noteReadingActivity`; `#epubSessionTime` shows `formatReadingClock`; `#epubFinishBtn` → `toggleEpubFinished(session)` writes `finishedAt` to `epub_shelf` and `reading_stats`; `#epubStatsBtn` → `openEpubReadingStatsModal()` (`#epubReadingStatsModal`); shelf cards render `.epub-book-finished` and `.epub-book-time` from `getReadingStats()` after `waitForReadingStats()`.
+- **IndexedDB keys (store `data`)**: `epub_shelf`, `epub_file_<id>`, `epub_cover_<id>`, `epub_progress_<id>`, `epub_notes_<id>`, `epub_prefs`, `reading_stats`.
 
 ---
 
 ## 7. Statistics & Analytics Domain (`js/statistics/`)
 
-### `js/statistics/statistics.js`, `calendar.js`, `leaderboard.js`
-- **Purpose**: Gamification and visual metrics tracking.
+### `js/statistics/statistics.js`, `calendar.js`, `leaderboard.js`, `reading-stats.js`
+- **Purpose**: Gamification and visual metrics tracking, including per-book reading-time statistics.
+- **Dependencies**: `js/core/utils.js` (`esc`), `js/storage/indexeddb.js` (`idbGet`/`idbPut`), `./reading-stats.js`.
 - **Key Symbols**:
-  - `renderStats(container)`: Renders Chart.js charts for recall accuracy, XP levels, and retention forecasts.
+  - `renderStats(container)`: Renders Chart.js charts for recall accuracy, XP levels, and retention forecasts; appends `#readingStatsCard` filled asynchronously by `loadReadingStatsInto()` (4 summary tiles, 14-day reading bars, top-6 books). `mkChart` no-ops when `Chart` is undefined.
   - `buildHeatmap()`: GitHub-style daily learning activity heatmap.
   - `renderCalendar(container)`: Monthly view showing past and scheduled reviews.
   - `renderLeaderboard(container)`: Local achievement leaderboard.
+  - `READING_STATS_KEY` (`'reading_stats'`), `READING_IDLE_LIMIT_MS` (5 min), `READING_CHECKPOINT_MS` (15 s), `READING_MIN_SESSION_SECONDS` (30 s) (`reading-stats.js`).
+  - `readingDateKey(date)`, `normalizeReadingStats(raw)`, `applyReadingTime(stats, { bookId, title, author, seconds, date, daySeconds, at })`: pure stats shape/merge helpers (`daily[date]`, `books[id].totalSeconds`, `books[id].days[date]`, `lastReadAt`, `finishedAt`).
+  - `formatReadingDuration(seconds)` («ثانیه/دقیقه/ساعت»), `formatReadingClock(seconds)` (`mm:ss` / `h:mm:ss`), `computeReadingSummary(stats, todayKey)` → `{ todaySeconds, totalSeconds, readingDays, finishedCount, books[] }`, `buildReadingSeries(stats, days, todayKey)` → `[{ date, label, seconds }]`.
+  - `getReadingStats()`, `saveReadingStats(stats)`, `updateReadingStats(mutator)` (serialized queue), `recordReadingTime(entry)`, `setBookFinished(bookId, finished, meta)`, `waitForReadingStats()`.
+  - `startReadingTimer(opts)`, `stopReadingTimer()`, `noteReadingActivity()`, `getReadingSessionSeconds()`: foreground reading timer (1 s tick, counts only while visible, no `.modal-overlay` open and activity within 5 minutes; delta capped at 20 s; 15 s checkpoints; flush on stop; day counting starts at 30 s and backfills the day).
+- **IndexedDB key (store `data`)**: `reading_stats`.
 
 ---
 
